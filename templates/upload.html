@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Analisa Baru — GymAI{% endblock %}
+{% block content %}
+<div class="page" style="max-width:760px">
+
+  <div style="margin-bottom:28px">
+    <h1 style="font-size:24px;font-weight:700">Analisa Tubuh Baru</h1>
+    <p style="color:var(--muted);font-size:13px;margin-top:4px">Upload foto & data untuk mendapat program yang dipersonalisasi</p>
+  </div>
+
+  <!-- Guidance Box -->
+  <div class="card" style="border-color:rgba(230,57,70,.4);background:rgba(230,57,70,.04);margin-bottom:20px">
+    <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:12px;text-transform:uppercase;letter-spacing:.7px">📸 Panduan Foto untuk Hasil Analisa Terbaik</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:13px">
+      <div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:8px">✅ Yang HARUS dilakukan:</div>
+        <ul style="list-style:none;color:#bbb;display:flex;flex-direction:column;gap:5px">
+          <li>→ Foto full body dari kepala hingga kaki</li>
+          <li>→ Posisi tegak, kedua tangan sedikit terentang</li>
+          <li>→ Ambil dari depan DAN belakang (upload 2x)</li>
+          <li>→ Pencahayaan terang & merata</li>
+          <li>→ Kenakan pakaian minim (singlet ketat / shorts)</li>
+          <li>→ Background polos/kontras</li>
+          <li>→ Jarak 2–3 meter dari kamera</li>
+        </ul>
+      </div>
+      <div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:8px">❌ Yang JANGAN dilakukan:</div>
+        <ul style="list-style:none;color:#bbb;display:flex;flex-direction:column;gap:5px">
+          <li>→ Foto separuh badan saja</li>
+          <li>→ Pose flexing / berpose (berdiri natural)</li>
+          <li>→ Pakaian longgar yang menutupi bentuk tubuh</li>
+          <li>→ Foto blur atau gelap</li>
+          <li>→ Sudut dari atas/bawah (eye-level)</li>
+          <li>→ Background berantakan/banyak objek</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" id="upload-form">
+
+    <!-- Foto Tubuh -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">📸 Foto Tubuh <span style="color:var(--red)">*</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Foto full body tampak depan — berdiri tegak, pakaian minim</div>
+      <div class="upload-zone" id="zone-body" ondragover="dragOver(event,'zone-body')" ondragleave="dragLeave('zone-body')" ondrop="dropFile(event,'body_photo','zone-body')">
+        <input type="file" name="body_photo" accept="image/*" id="inp-body" onchange="previewFile(this,'prev-body')">
+        <div class="upload-icon">🏃</div>
+        <div class="upload-label">Klik atau drag foto di sini<br><span style="font-size:11px">JPG / PNG / WEBP · Max 15MB</span></div>
+        <img id="prev-body" class="upload-preview">
+      </div>
+    </div>
+
+    <!-- Foto InBody -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">📄 Hasil InBody / Komposisi Tubuh <span style="color:var(--muted)">(opsional tapi dianjurkan)</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Upload foto/scan kertas hasil InBody — AI akan membaca angkanya secara langsung</div>
+      <div class="upload-zone" id="zone-inbody" ondragover="dragOver(event,'zone-inbody')" ondragleave="dragLeave('zone-inbody')" ondrop="dropFile(event,'inbody_photo','zone-inbody')">
+        <input type="file" name="inbody_photo" accept="image/*" id="inp-inbody" onchange="previewFile(this,'prev-inbody')">
+        <div class="upload-icon">📊</div>
+        <div class="upload-label">Klik atau drag hasil InBody di sini<br><span style="font-size:11px">JPG / PNG · Max 15MB</span></div>
+        <img id="prev-inbody" class="upload-preview">
+      </div>
+    </div>
+
+    <!-- Data Manual -->
+    <div class="card" style="margin-bottom:24px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">📝 Data Tubuh Manual <span style="color:var(--muted)">(opsional)</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Isi data jika tidak punya hasil InBody. Semakin lengkap = analisa semakin akurat.</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Berat Badan (kg)</label>
+          <input type="number" name="bb" placeholder="misal: 75" step="0.1">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Tinggi Badan (cm)</label>
+          <input type="number" name="tb" placeholder="misal: 175">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Usia</label>
+          <input type="number" name="usia" placeholder="misal: 28">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Jenis Kelamin</label>
+          <select name="gender" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:14px;width:100%">
+            <option value="">-- Pilih --</option>
+            <option value="pria">Pria</option>
+            <option value="wanita">Wanita</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>% Lemak Tubuh (jika tahu)</label>
+          <input type="number" name="fat_pct" placeholder="misal: 22" step="0.1">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Level Aktivitas</label>
+          <select name="activity" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:14px;width:100%">
+            <option value="">-- Pilih --</option>
+            <option value="sedentary">Sedentary (jarang gerak)</option>
+            <option value="ringan">Ringan (1-2x/minggu olahraga)</option>
+            <option value="sedang">Sedang (3-4x/minggu)</option>
+            <option value="aktif">Aktif (5-6x/minggu)</option>
+            <option value="sangat aktif">Sangat Aktif (setiap hari)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0">
+        <label>Tujuan / Catatan Tambahan</label>
+        <textarea name="inbody_text" id="inbody_text" placeholder="Contoh: Ingin membangun otot bahu, perut buncit, postur bungkuk. Sudah gym 6 bulan. Sering sakit punggung bawah."></textarea>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div style="display:flex;gap:12px;align-items:center" id="submit-area">
+      <button type="submit" class="btn btn-red" id="submit-btn" onclick="showLoading()">
+        🔍 Analisa Sekarang
+      </button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Batal</a>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-state" style="display:none;text-align:center;padding:32px">
+      <div style="font-size:32px;margin-bottom:12px;animation:spin 2s linear infinite;display:inline-block">⚙️</div>
+      <div style="font-size:14px;color:var(--muted);margin-bottom:6px">Sedang menganalisa...</div>
+      <div style="font-size:12px;color:#555">AI sedang membaca foto dan data kamu. Ini butuh 30–60 detik.</div>
+    </div>
+
+  </form>
+</div>
+
+<style>
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+</style>
+<script>
+function previewFile(input, previewId){
+  const file = input.files[0]
+  if(!file) return
+  const prev = document.getElementById(previewId)
+  prev.src = URL.createObjectURL(file)
+  prev.style.display = 'block'
+  // Update zone label
+  const zone = input.closest('.upload-zone')
+  zone.querySelector('.upload-icon').textContent = '✅'
+  zone.querySelector('.upload-label').textContent = file.name
+}
+
+function dragOver(e, zoneId){
+  e.preventDefault()
+  document.getElementById(zoneId).classList.add('drag-over')
+}
+function dragLeave(zoneId){
+  document.getElementById(zoneId).classList.remove('drag-over')
+}
+function dropFile(e, inputName, zoneId){
+  e.preventDefault()
+  dragLeave(zoneId)
+  const file = e.dataTransfer.files[0]
+  if(!file) return
+  const input = document.querySelector(`input[name="${inputName}"]`)
+  const dt = new DataTransfer()
+  dt.items.add(file)
+  input.files = dt.files
+  const prevId = inputName === 'body_photo' ? 'prev-body' : 'prev-inbody'
+  previewFile(input, prevId)
+}
+
+// Auto-compose inbody_text from form fields
+function buildInbodyText(){
+  const bb = document.querySelector('[name=bb]').value
+  const tb = document.querySelector('[name=tb]').value
+  const usia = document.querySelector('[name=usia]').value
+  const gender = document.querySelector('[name=gender]').value
+  const fat = document.querySelector('[name=fat_pct]').value
+  const activity = document.querySelector('[name=activity]').value
+  const notes = document.querySelector('[name=inbody_text]').value
+
+  let parts = []
+  if(bb) parts.push(`Berat badan: ${bb} kg`)
+  if(tb) parts.push(`Tinggi badan: ${tb} cm`)
+  if(usia) parts.push(`Usia: ${usia} tahun`)
+  if(gender) parts.push(`Jenis kelamin: ${gender}`)
+  if(fat) parts.push(`Persentase lemak tubuh: ${fat}%`)
+  if(activity) parts.push(`Level aktivitas: ${activity}`)
+  if(notes) parts.push(`Catatan/tujuan: ${notes}`)
+  document.getElementById('inbody_text').value = parts.join('\n')
+}
+
+function showLoading(){
+  buildInbodyText()
+  setTimeout(()=>{
+    document.getElementById('submit-area').style.display = 'none'
+    document.getElementById('loading-state').style.display = 'block'
+  }, 100)
+}
+</script>
+{% endblock %}

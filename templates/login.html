@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — GymAI</title>
+<style>
+:root{--bg:#0d0d0d;--surface:#1a1a1a;--surface2:#222;--border:#2e2e2e;--red:#e63946;--red2:#9b2226;--text:#f1f1f1;--muted:#888}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.auth-box{width:100%;max-width:400px;padding:24px}
+.logo{font-size:28px;font-weight:700;letter-spacing:1px;text-align:center;margin-bottom:8px}.logo span{color:var(--red)}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:32px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px}
+.form-group{margin-bottom:18px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-size:14px;transition:border-color .18s}
+input:focus{outline:none;border-color:var(--red)}
+.btn{display:block;width:100%;padding:12px;background:var(--red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .18s;text-align:center}
+.btn:hover{background:var(--red2)}
+.link{text-align:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.link a{color:var(--red);text-decoration:none}.link a:hover{text-decoration:underline}
+.flash{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px}
+.flash.error{background:rgba(230,57,70,.15);border:1px solid var(--red);color:#ff8080}
+.flash.success{background:rgba(45,106,79,.15);border:1px solid #2d6a4f;color:#74c69d}
+</style>
+</head>
+<body>
+<div class="auth-box">
+  <div class="logo">GYM<span>AI</span></div>
+  <div class="sub">Analisa Tubuh Berbasis AI</div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+  <div class="flash {{ cat }}">{{ msg }}</div>
+  {% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <form method="POST">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" placeholder="email@kamu.com" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <button class="btn" type="submit">Masuk</button>
+    </form>
+  </div>
+  <div class="link">Belum punya akun? <a href="{{ url_for('register') }}">Daftar sekarang</a></div>
+</div>
+</body>
+</html>

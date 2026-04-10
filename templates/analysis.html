@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Hasil Analisa — GymAI{% endblock %}
+{% block head %}
+<style>
+.section-title{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.stat-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.stat-val{font-size:28px;font-weight:700;color:var(--red)}
+.stat-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+.tag{display:inline-block;background:rgba(230,57,70,.15);color:#ff8a8a;border:1px solid rgba(230,57,70,.3);border-radius:20px;font-size:11px;font-weight:600;padding:3px 10px;margin:3px 3px 0 0}
+.tag-blue{background:rgba(67,97,238,.15);color:#7a9bff;border-color:rgba(67,97,238,.3)}
+.tag-amber{background:rgba(244,162,97,.15);color:var(--amber);border-color:rgba(244,162,97,.3)}
+.day-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px}
+.day-head{font-weight:700;font-size:13px;margin-bottom:6px}
+.day-type-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-bottom:8px}
+.push-b{background:rgba(230,57,70,.2);color:#ff6b6b}.pull-b{background:rgba(67,97,238,.2);color:#7a9bff}
+.legs-b{background:rgba(244,162,97,.2);color:var(--amber)}.rest-b{background:rgba(136,136,136,.15);color:var(--muted)}
+.cardio-b{background:rgba(45,157,120,.2);color:#4fd1a5}.core-b{background:rgba(155,93,229,.2);color:#c99dff}
+.day-ex{list-style:none;font-size:12px;color:#bbb;display:flex;flex-direction:column;gap:4px}
+.day-ex li::before{content:'▸ ';color:var(--red)}
+.food-list{list-style:none;font-size:13px;color:#bbb;display:flex;flex-direction:column;gap:6px}
+.food-list li{border-bottom:1px solid var(--border);padding-bottom:6px;line-height:1.5}
+.food-list li:last-child{border:none;padding-bottom:0}
+.food-list li::before{content:'→ ';color:var(--red)}
+.tip-item{background:var(--surface2);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:#bbb;margin-bottom:8px;line-height:1.5}
+.score-bar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.score-lbl{font-size:12px;color:var(--muted);width:160px;flex-shrink:0}
+.score-bar{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.score-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--red2),var(--red))}
+.score-num{font-size:12px;font-weight:700;color:var(--text);width:24px;text-align:right;flex-shrink:0}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page" style="max-width:1000px">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+    <div>
+      <h1 style="font-size:22px;font-weight:700">Hasil Analisa Tubuh</h1>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">
+        {{ analysis['created'][:16].replace('T',' ') if 'T' in analysis['created'] else analysis['created'][:16] }}
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a href="{{ url_for('upload') }}" class="btn btn-red btn-sm">+ Analisa Baru</a>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-ghost btn-sm">← Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Ringkasan -->
+  {% if result.get('ringkasan') %}
+  <div class="card" style="border-left:3px solid var(--red);border-radius:0 12px 12px 12px;margin-bottom:16px">
+    <div class="section-title" style="margin-bottom:8px">Ringkasan</div>
+    <p style="font-size:14px;color:#ddd;line-height:1.7">{{ result.ringkasan }}</p>
+  </div>
+  {% endif %}
+
+  <div class="grid2" style="margin-bottom:16px">
+
+    <!-- Komposisi -->
+    {% if result.get('komposisi') %}
+    {% set k = result.komposisi %}
+    <div class="card">
+      <div class="section-title">Komposisi & Postur</div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Tipe Tubuh</div>
+        <div style="font-size:16px;font-weight:700">{{ k.get('tipe_tubuh','—') }}</div>
+      </div>
+      {% if k.get('estimasi_lemak') %}
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px">Estimasi Lemak</div>
+        <div style="font-size:13px;color:#ddd">{{ k.estimasi_lemak }}</div>
+      </div>
+      {% endif %}
+      {% if k.get('estimasi_massa_otot') %}
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px">Massa Otot</div>
+        <div style="font-size:13px;color:#ddd">{{ k.estimasi_massa_otot }}</div>
+      </div>
+      {% endif %}
+      {% if k.get('postur') %}
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px">Postur</div>
+        <div style="font-size:13px;color:#ddd">{{ k.postur }}</div>
+      </div>
+      {% endif %}
+      {% if k.get('area_prioritas') %}
+      <div style="margin-top:12px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px">Area Prioritas</div>
+        {% for a in k.area_prioritas %}
+        <span class="tag">{{ a }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Skor -->
+    {% if result.get('skor') %}
+    {% set s = result.skor %}
+    <div class="card">
+      <div class="section-title">Skor Kondisi Tubuh</div>
+      {% set scores = [
+        ('Keseimbangan Otot', s.get('keseimbangan_otot', 0)),
+        ('Proporsi Tubuh', s.get('proporsi_tubuh', 0)),
+        ('Estimasi Kebugaran', s.get('estimasi_kebugaran', 0))
+      ] %}
+      {% for lbl, val in scores %}
+      <div class="score-bar-wrap">
+        <div class="score-lbl">{{ lbl }}</div>
+        <div class="score-bar"><div class="score-fill" style="width:{{ (val|int * 10) }}%"></div></div>
+        <div class="score-num">{{ val }}<span style="font-size:9px;color:var(--muted)">/10</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- Program Latihan -->
+  {% if result.get('program_latihan') %}
+  {% set pl = result.program_latihan %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-title">Program Latihan</div>
+    {% if pl.get('fokus_utama') %}
+    <div style="background:rgba(230,57,70,.06);border:1px solid rgba(230,57,70,.2);border-radius:8px;padding:12px 14px;font-size:13px;color:#ddd;margin-bottom:18px;line-height:1.6">
+      🎯 <strong>Fokus:</strong> {{ pl.fokus_utama }}
+    </div>
+    {% endif %}
+
+    {% if pl.get('jadwal_mingguan') %}
+    <div class="section-title" style="margin-bottom:10px">Jadwal Mingguan</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:18px">
+      {% set type_class = {'Push':'push-b','Pull':'pull-b','Legs':'legs-b','Rest':'rest-b','Cardio':'cardio-b','Cardio/Rest':'cardio-b','Bahu+Core':'core-b','Shoulder':'core-b'} %}
+      {% for day in pl.jadwal_mingguan %}
+      <div class="day-card">
+        <div class="day-head">{{ day.get('hari','') }}</div>
+        {% set tc = type_class.get(day.get('tipe',''), 'rest-b') %}
+        <div class="day-type-badge {{ tc }}">{{ day.get('tipe','') }}</div>
+        <ul class="day-ex">
+          {% for ex in day.get('latihan',[])[:4] %}
+          <li>{{ ex }}</li>
+          {% endfor %}
+          {% if day.get('latihan',[])|length > 4 %}
+          <li style="color:var(--muted)">+{{ day.latihan|length - 4 }} lagi</li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if pl.get('tips_latihan') %}
+    <div class="section-title">Tips Latihan</div>
+    {% for tip in pl.tips_latihan %}
+    <div class="tip-item">{{ tip }}</div>
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Pola Makan -->
+  {% if result.get('pola_makan') %}
+  {% set pm = result.pola_makan %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-title">Pola Makan & Nutrisi</div>
+
+    <div class="grid3" style="margin-bottom:18px">
+      {% if pm.get('kalori_target') %}
+      <div class="stat-box"><div class="stat-val" style="font-size:18px">🔥</div><div style="font-size:12px;color:#ddd;margin-top:6px;line-height:1.4">{{ pm.kalori_target }}</div><div class="stat-lbl">Kalori Target</div></div>
+      {% endif %}
+      {% if pm.get('protein_target') %}
+      <div class="stat-box"><div class="stat-val">💪</div><div style="font-size:12px;color:#ddd;margin-top:6px">{{ pm.protein_target }}</div><div class="stat-lbl">Protein / Hari</div></div>
+      {% endif %}
+      {% if pm.get('karbohidrat') %}
+      <div class="stat-box"><div class="stat-val">🌾</div><div style="font-size:12px;color:#ddd;margin-top:6px;line-height:1.4">{{ pm.karbohidrat }}</div><div class="stat-lbl">Karbohidrat</div></div>
+      {% endif %}
+    </div>
+
+    <div class="grid2">
+      {% if pm.get('makanan_dianjurkan') %}
+      <div>
+        <div class="section-title" style="color:#74c69d">✅ Makanan Dianjurkan</div>
+        <ul class="food-list">
+          {% for m in pm.makanan_dianjurkan %}
+          <li>{{ m }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if pm.get('makanan_dihindari') %}
+      <div>
+        <div class="section-title" style="color:#ff8080">❌ Makanan Dihindari</div>
+        <ul class="food-list" style="--red:#ff8080">
+          {% for m in pm.makanan_dihindari %}
+          <li style="">{{ m }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if pm.get('jadwal_makan') %}
+    <div style="margin-top:18px">
+      <div class="section-title">Jadwal Makan</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        {% for j in pm.jadwal_makan %}
+        <div class="tag tag-blue">{{ j }}</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if pm.get('suplemen_opsional') %}
+    <div style="margin-top:14px">
+      <div class="section-title">Suplemen (Opsional)</div>
+      {% for s in pm.suplemen_opsional %}
+      <span class="tag tag-amber">{{ s }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Catatan Khusus -->
+  {% if result.get('catatan_khusus') %}
+  <div class="card">
+    <div class="section-title">⚠️ Catatan Khusus</div>
+    {% for c in result.catatan_khusus %}
+    <div class="tip-item" style="border-color:var(--amber)">{{ c }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Action buttons -->
+  <div style="display:flex;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+    <a href="{{ url_for('upload') }}" class="btn btn-red">+ Analisa Baru</a>
+    <a href="{{ url_for('muscle_map') }}" class="btn btn-ghost">🗺️ Peta Otot</a>
+    <form method="POST" action="{{ url_for('delete_analysis', aid=analysis['id']) }}" onsubmit="return confirm('Hapus analisa ini?')" style="margin-left:auto">
+      <button type="submit" class="btn btn-danger btn-sm">Hapus Analisa Ini</button>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Peta Otot — GymAI{% endblock %}
+{% block head %}
+<style>
+  body{overflow:hidden}
+  .main{flex:1;display:flex;overflow:hidden;height:calc(100vh - 54px)}
+  .viewer{width:480px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+  .view-toggle{display:flex;gap:6px;padding:10px 12px;flex-shrink:0}
+  .view-toggle button{flex:1;padding:7px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:all .18s}
+  .view-toggle button.active{background:var(--red);border-color:var(--red);color:#fff}
+  .viewer-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+  .body-wrap{position:relative;width:100%}
+  .body-wrap::before{content:'';display:block;padding-bottom:177.78%}
+  .body-wrap img,.body-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+  .body-wrap img{display:block;object-fit:fill}
+  .callout{cursor:pointer}
+  .callout .c-dot{fill:rgba(220,40,40,.9);stroke:#fff;stroke-width:12;transition:all .15s}
+  .callout .c-line{stroke:rgba(230,57,70,.85);stroke-width:10;stroke-linecap:round;transition:stroke .15s}
+  .callout .c-bubble{fill:rgba(200,30,30,.92);stroke:#fff;stroke-width:13;transition:all .15s}
+  .callout .c-num{fill:#fff;font-family:'Segoe UI',sans-serif;font-weight:700;font-size:110px;dominant-baseline:central;text-anchor:middle;pointer-events:none}
+  .callout:hover .c-dot{fill:rgba(255,60,60,1)}
+  .callout:hover .c-bubble{fill:rgba(255,60,60,1)}
+  .callout:hover .c-line{stroke:rgba(255,80,80,1)}
+  .callout.active .c-dot{fill:#fff;stroke:var(--red);stroke-width:16}
+  .callout.active .c-bubble{fill:#fff}
+  .callout.active .c-num{fill:var(--red)}
+  .callout-dot{cursor:pointer}
+  .callout-dot .c-dot{fill:rgba(220,40,40,.7);stroke:#fff;stroke-width:10}
+  .callout-dot:hover .c-dot{fill:rgba(255,60,60,1)}
+  .callout-dot.active .c-dot{fill:#fff;stroke:var(--red);stroke-width:14}
+  .panel{flex:1;overflow-y:auto;padding:22px 26px;background:var(--bg)}
+  .panel-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;gap:10px}
+  .panel-empty .icon{font-size:52px;opacity:.25}
+  .panel-content{display:none}.panel-content.show{display:block}
+  .muscle-header{margin-bottom:18px}
+  .muscle-header h2{font-size:24px;font-weight:700}
+  .muscle-header .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.4px;margin-top:7px}
+  .badge-high{background:rgba(230,57,70,.2);color:#ff6b6b;border:1px solid var(--red)}
+  .badge-medium{background:rgba(244,162,97,.15);color:var(--amber);border:1px solid var(--amber)}
+  .badge-low{background:rgba(45,106,79,.2);color:#74c69d;border:1px solid var(--green)}
+  .muscle-desc{background:var(--surface);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:11px 14px;font-size:13px;line-height:1.6;color:#ccc;margin-bottom:20px}
+  .section-title{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+  .exercise-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;transition:border-color .18s}
+  .exercise-card:hover{border-color:var(--red2)}
+  .ex-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .ex-name{font-size:15px;font-weight:600}
+  .ex-cat{font-size:10px;color:var(--muted);background:var(--surface2);padding:2px 8px;border-radius:10px;white-space:nowrap;border:1px solid var(--border)}
+  .ex-stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .stat{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:12px}
+  .stat span{color:var(--muted)}.stat strong{color:var(--text)}
+  .ex-tips{font-size:13px;color:#aaa;line-height:1.5;background:rgba(230,57,70,.05);border-radius:6px;padding:8px 10px;border-left:2px solid var(--red2);margin-bottom:9px}
+  .yt-btn{display:inline-flex;align-items:center;gap:6px;background:#ff0000;color:#fff;border:none;border-radius:6px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;transition:background .18s}
+  .yt-btn:hover{background:#cc0000}
+</style>
+{% endblock %}
+{% block content %}
+<div class="main">
+  <!-- VIEWER -->
+  <div class="viewer">
+    <div class="view-toggle">
+      <button class="active" onclick="switchView('front',this)">▶ TAMPAK DEPAN</button>
+      <button onclick="switchView('back',this)">▶ TAMPAK BELAKANG</button>
+    </div>
+    <div class="viewer-scroll">
+      <div id="view-front">
+        <div class="body-wrap">
+          <img src="{{ url_for('static', filename='img/front.jpg') }}" alt="Tampak Depan" draggable="false">
+          <svg id="svg-front" viewBox="0 0 2268 4032" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+      <div id="view-back" style="display:none">
+        <div class="body-wrap">
+          <img src="{{ url_for('static', filename='img/back.jpg') }}" alt="Tampak Belakang" draggable="false">
+          <svg id="svg-back" viewBox="0 0 2268 4032" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div class="panel" id="exercise-panel">
+    <div class="panel-empty">
+      <div class="icon">💪</div>
+      <p>Klik angka pada gambar<br>untuk melihat latihan otot tersebut</p>
+    </div>
+    <div class="panel-content" id="panel-content"></div>
+  </div>
+</div>
+
+<script>
+const muscles = {
+  upper_trapezius:{name:"Upper Trapezius",nameID:"Trapezius Atas (Otot Bahu-Leher)",priority:"low",desc:"Otot yang menghubungkan leher ke pundak. Biasanya tidak perlu volume besar. Lebih penting fokus ke mid/lower trap untuk postur.",exercises:[{name:"Barbell Shrug",cat:"Isolation",sets:3,reps:"12–15",rest:"60s",tips:"Angkat bahu setinggi mungkin, tahan 1 detik. Jangan putar bahu.",yt:"barbell shrug form tutorial"},{name:"Face Pull (Cable)",cat:"Compound",sets:3,reps:"15–20",rest:"60s",tips:"Melatih upper trap + rear delt sekaligus. Siku setinggi atau lebih tinggi dari bahu.",yt:"face pull cable rear delt trap tutorial"}]},
+  anterior_deltoid:{name:"Anterior Deltoid",nameID:"Bahu Depan (Deltoid Anterior)",priority:"medium",desc:"Bahu bagian depan. Sudah cukup terlatih dari gerakan push (bench press, overhead press). Tidak perlu volume besar khusus.",exercises:[{name:"Overhead Press (DB/BB)",cat:"Compound",sets:4,reps:"8–10",rest:"90s",tips:"Gerakan utama — tidak perlu front raise ekstra jika sudah melakukan press.",yt:"overhead press shoulder form tutorial"},{name:"Arnold Press",cat:"Compound",sets:3,reps:"10–12",rest:"75s",tips:"Rotasi dumbbell saat mendorong ke atas — aktivasi semua 3 kepala deltoid.",yt:"arnold press form tutorial dumbbell"},{name:"Front Raise (DB)",cat:"Isolation",sets:2,reps:"12–15",rest:"60s",tips:"Gunakan hanya jika anterior deltoid butuh fokus lebih.",yt:"dumbbell front raise tutorial"}]},
+  medial_deltoid:{name:"Medial Deltoid",nameID:"Bahu Samping (Deltoid Medial) — PRIORITAS UTAMA",priority:"high",desc:"Deltoid medial yang tebal adalah kunci V-shape — membuat bahu lebar dan tubuh terlihat proporsional.",exercises:[{name:"Dumbbell Lateral Raise",cat:"Isolation",sets:4,reps:"12–15",rest:"60s",tips:"Angkat ke samping hingga sejajar bahu. Siku sedikit bengkok (~15°). Turunkan pelan 2 detik.",yt:"dumbbell lateral raise proper form tutorial"},{name:"Cable Lateral Raise",cat:"Isolation",sets:3,reps:"15–20",rest:"45s",tips:"Cable memberi tension konstan — lebih efektif dari dumbbell untuk isolasi deltoid medial.",yt:"cable lateral raise form tutorial"},{name:"Overhead Press (Barbell)",cat:"Compound",sets:4,reps:"8–10",rest:"90s",tips:"Gerakan compound terbaik untuk massa bahu.",yt:"barbell overhead press form tutorial"}]},
+  biceps_brachii:{name:"Biceps Brachii",nameID:"Bisep (Biceps Brachii)",priority:"low",desc:"Bisep sudah mendapat stimulasi dari semua gerakan pull. Volume isolation tambahan tidak perlu banyak.",exercises:[{name:"Barbell Curl",cat:"Compound",sets:3,reps:"10–12",rest:"60s",tips:"Siku tetap di samping badan, jangan ayun. Turunkan perlahan 2 detik.",yt:"barbell curl form tutorial biceps"},{name:"Hammer Curl",cat:"Isolation",sets:3,reps:"12",rest:"60s",tips:"Grip netral — melatih brachialis & brachioradialis.",yt:"hammer curl form tutorial"},{name:"Incline DB Curl",cat:"Isolation",sets:2,reps:"12–15",rest:"60s",tips:"Berbaring di bangku 60° — stretch maksimal untuk peak kontraksi lebih baik.",yt:"incline dumbbell curl stretch tutorial"}]},
+  brachioradialis:{name:"Brachioradialis / Forearm",nameID:"Lengan Bawah (Forearm)",priority:"low",desc:"Lengan bawah dilatih secara tidak langsung dari semua gerakan yang melibatkan grip. Latihan khusus opsional.",exercises:[{name:"Wrist Curl",cat:"Isolation",sets:3,reps:"15–20",rest:"45s",tips:"Lengan bawah di atas paha, tekuk pergelangan naik-turun.",yt:"wrist curl forearm exercise tutorial"},{name:"Hammer Curl",cat:"Isolation",sets:3,reps:"12",rest:"60s",tips:"Melatih brachioradialis yang membentuk lengan bawah bagian atas.",yt:"hammer curl brachioradialis tutorial"},{name:"Dead Hang",cat:"Grip",sets:3,reps:"30–60s",rest:"60s",tips:"Gantung di pull-up bar — grip strength + dekompresi tulang belakang.",yt:"dead hang grip strength tutorial"}]},
+  pectoralis_major:{name:"Pectoralis Major",nameID:"Otot Dada (Pectoralis Major)",priority:"high",desc:"Fokus pada bench press sebagai gerakan utama dan tingkatkan beban setiap minggu (progressive overload).",exercises:[{name:"Barbell Bench Press",cat:"Compound",sets:4,reps:"8–10",rest:"120s",tips:"Bar menyentuh dada, siku ~75° dari badan. Dorong penuh ke atas.",yt:"barbell bench press form tutorial"},{name:"Incline DB Press",cat:"Compound",sets:3,reps:"10–12",rest:"90s",tips:"Sudut 30–45° untuk upper chest yang biasanya paling lemah.",yt:"incline dumbbell press upper chest tutorial"},{name:"Cable Fly / Pec Deck",cat:"Isolation",sets:3,reps:"12–15",rest:"60s",tips:"Squeeze dada kuat di titik puncak.",yt:"cable fly chest isolation tutorial"}]},
+  rectus_abdominis:{name:"Rectus Abdominis",nameID:"Otot Perut Tengah (Six-Pack)",priority:"high",desc:"Six-pack tidak akan terlihat sampai lemak perut turun. ABS ARE MADE IN THE KITCHEN — prioritaskan defisit kalori dan cardio.",exercises:[{name:"Cable Crunch",cat:"Weighted",sets:3,reps:"15–20",rest:"60s",tips:"Tekuk dari atas ke bawah, bukan dari pinggul.",yt:"cable crunch abs form tutorial"},{name:"Hanging Leg Raise",cat:"Compound",sets:3,reps:"12–15",rest:"75s",tips:"Angkat kaki hingga 90° atau lebih tinggi. Terbaik untuk lower abs.",yt:"hanging leg raise lower abs tutorial"},{name:"Plank",cat:"Stability",sets:3,reps:"45–60s",rest:"60s",tips:"Tubuh lurus dari kepala ke kaki. Core braced kuat.",yt:"plank proper form tutorial"},{name:"Ab Wheel Rollout",cat:"Compound",sets:3,reps:"10–15",rest:"75s",tips:"Salah satu exercise core terberat dan terbaik. Mulai dari lutut.",yt:"ab wheel rollout tutorial form"}]},
+  external_oblique:{name:"External Oblique",nameID:"Otot Perut Samping (External Oblique)",priority:"medium",desc:"Oblique memberi definisi sisi perut dan memperkuat rotasi torso.",exercises:[{name:"Russian Twist",cat:"Rotation",sets:3,reps:"20",rest:"60s",tips:"Gunakan medicine ball atau plate. Angkat kaki dari lantai untuk intensitas lebih.",yt:"russian twist obliques tutorial"},{name:"Side Plank",cat:"Stability",sets:3,reps:"30–45s",rest:"45s",tips:"Badan lurus dari kepala ke kaki. Hip jangan turun.",yt:"side plank oblique tutorial form"},{name:"Pallof Press",cat:"Anti-Rotation",sets:3,reps:"12",rest:"60s",tips:"Tekan cable ke depan, tahan — lawan rotasi.",yt:"pallof press core oblique tutorial"}]},
+  quadriceps:{name:"Quadriceps",nameID:"Otot Paha Depan (Quadriceps)",priority:"medium",desc:"Quad adalah otot terbesar di tubuh bagian bawah. Latihan kaki yang berat membakar kalori sangat banyak.",exercises:[{name:"Barbell Squat",cat:"Compound",sets:4,reps:"8–10",rest:"120s",tips:"Deep squat. Lutut mengikuti arah jari kaki. Punggung tegak.",yt:"barbell squat form tutorial"},{name:"Leg Press",cat:"Compound",sets:3,reps:"12–15",rest:"90s",tips:"Kaki lebih tinggi = lebih glutes. Lebih rendah = lebih quads.",yt:"leg press form tutorial"},{name:"Bulgarian Split Squat",cat:"Unilateral",sets:3,reps:"10/leg",rest:"90s",tips:"Exercise tersulit untuk kaki — hasilnya luar biasa.",yt:"bulgarian split squat form tutorial"},{name:"Leg Extension (Machine)",cat:"Isolation",sets:3,reps:"15",rest:"60s",tips:"Isolasi quad. Tahan 1 detik di puncak.",yt:"leg extension machine quad tutorial"}]},
+  tibialis_anterior:{name:"Tibialis Anterior",nameID:"Otot Tulang Kering (Tibialis Anterior)",priority:"low",desc:"Otot depan tulang kering. Dilatih secara alami dari berjalan dan berlari.",exercises:[{name:"Toe Raise",cat:"Isolation",sets:3,reps:"20–25",rest:"45s",tips:"Angkat ujung kaki ke atas, tumit tetap di lantai.",yt:"toe raise tibialis anterior exercise"}]},
+  posterior_deltoid:{name:"Posterior Deltoid",nameID:"Bahu Belakang (Deltoid Posterior)",priority:"medium",desc:"Bahu belakang penting untuk postur, penampilan dari belakang, dan kesehatan sendi bahu jangka panjang.",exercises:[{name:"Face Pull (Cable)",cat:"Isolation",sets:3,reps:"15–20",rest:"60s",tips:"Tarik ke arah wajah, siku setinggi atau lebih tinggi dari bahu.",yt:"face pull cable tutorial form"},{name:"Reverse Fly (DB)",cat:"Isolation",sets:3,reps:"15",rest:"60s",tips:"Bungkuk 90°, angkat dumbbell ke samping.",yt:"reverse fly dumbbell rear delt tutorial"},{name:"Reverse Cable Fly",cat:"Isolation",sets:3,reps:"15–20",rest:"60s",tips:"Lebih terkontrol dari dumbbell.",yt:"cable reverse fly rear delt tutorial"}]},
+  rhomboids:{name:"Rhomboids / Mid Trapezius",nameID:"Rhomboids & Trapezius Tengah",priority:"medium",desc:"Otot antara tulang belikat — kritis untuk postur tegak dan mencegah rounded shoulders.",exercises:[{name:"Seated Cable Row",cat:"Compound",sets:3,reps:"12",rest:"75s",tips:"Squeeze tulang belikat kuat di titik puncak — tahan 1 detik.",yt:"seated cable row back form tutorial"},{name:"Face Pull",cat:"Isolation",sets:3,reps:"15–20",rest:"60s",tips:"Double duty: rear delt + rhomboid + rotator cuff.",yt:"face pull cable form tutorial"},{name:"Reverse Fly (Machine)",cat:"Isolation",sets:3,reps:"15",rest:"60s",tips:"Fokus squeeze tulang belikat.",yt:"reverse fly machine rear delt rhomboid tutorial"}]},
+  lower_trapezius:{name:"Lower Trapezius",nameID:"Trapezius Bawah",priority:"medium",desc:"Lower trap penting untuk stabilitas bahu, mencegah shoulder impingement, dan postur punggung atas yang tegak.",exercises:[{name:"Lat Pulldown (Wide Grip)",cat:"Compound",sets:4,reps:"8–10",rest:"90s",tips:"Depresi skapula sebelum menarik — aktifkan lower trap di awal gerakan.",yt:"lat pulldown wide grip form tutorial"},{name:"Y-T-W Exercise",cat:"Corrective",sets:3,reps:"12 each",rest:"60s",tips:"Exercise rehabilitasi untuk lower trap. Bisa dilakukan dengan resistance band.",yt:"YTW exercise lower trap shoulder tutorial"}]},
+  latissimus_dorsi:{name:"Latissimus Dorsi",nameID:"Latissimus Dorsi (Sayap Punggung)",priority:"high",desc:"Lats adalah otot terbesar punggung dan paling menentukan V-shape. Target utama bersama bahu untuk proporsi ideal.",exercises:[{name:"Pull-up / Chin-up",cat:"Compound",sets:4,reps:"max",rest:"120s",tips:"Exercise terbaik untuk lats. Mulai dengan assisted. Target 10+ reps.",yt:"pull up chin up lat tutorial form"},{name:"Lat Pulldown (Wide Grip)",cat:"Compound",sets:4,reps:"8–10",rest:"90s",tips:"Tarik ke dagu, siku mengarah ke lantai.",yt:"lat pulldown form tutorial wide grip"},{name:"Single-Arm DB Row",cat:"Compound",sets:3,reps:"10–12",rest:"75s",tips:"Bawa siku setinggi mungkin ke belakang, squeeze lat kuat di puncak.",yt:"single arm dumbbell row form tutorial"},{name:"Straight-Arm Pulldown",cat:"Isolation",sets:3,reps:"15",rest:"60s",tips:"Isolasi murni lats tanpa bicep.",yt:"straight arm pulldown lat isolation tutorial"}]},
+  triceps_brachii:{name:"Triceps Brachii",nameID:"Trisep (Triceps Brachii)",priority:"low",desc:"Trisep = 2/3 ukuran lengan atas. Sudah dilatih dalam gerakan push.",exercises:[{name:"Skull Crusher (EZ Bar)",cat:"Compound",sets:3,reps:"10–12",rest:"75s",tips:"Turunkan bar ke dahi, siku tetap diam.",yt:"skull crusher ez bar tricep tutorial"},{name:"Cable Pushdown",cat:"Isolation",sets:3,reps:"12–15",rest:"60s",tips:"Siku tetap di samping badan, tekan penuh hingga lurus.",yt:"cable pushdown tricep form tutorial"},{name:"Overhead Tricep Extension",cat:"Isolation",sets:3,reps:"12",rest:"60s",tips:"Melatih long head tricep — bagian terbesar.",yt:"overhead tricep extension dumbbell tutorial"}]},
+  erector_spinae:{name:"Erector Spinae",nameID:"Otot Punggung Bawah (Erector Spinae)",priority:"medium",desc:"Otot yang menjaga postur tegak. Dilatih dari deadlift dan semua gerakan row.",exercises:[{name:"Deadlift (Conventional)",cat:"Compound",sets:4,reps:"5–6",rest:"180s",tips:"Punggung lurus, bar dekat badan, tekan lantai dengan kaki.",yt:"conventional deadlift form tutorial"},{name:"Back Extension",cat:"Isolation",sets:3,reps:"15–20",rest:"60s",tips:"Di bangku GHD. Jangan hyperextend di puncak.",yt:"back extension hyperextension form tutorial"}]},
+  gluteus_maximus:{name:"Gluteus Maximus",nameID:"Otot Bokong (Gluteus Maximus)",priority:"medium",desc:"Otot terbesar di tubuh. Glute kuat meningkatkan power di semua gerakan compound.",exercises:[{name:"Hip Thrust (Barbell)",cat:"Compound",sets:4,reps:"10–12",rest:"90s",tips:"Squeeze glutes KUAT di titik atas. Tahan 1 detik.",yt:"barbell hip thrust glute tutorial form"},{name:"Romanian Deadlift",cat:"Compound",sets:3,reps:"10–12",rest:"90s",tips:"Rasakan stretch hamstring di bawah, squeeze glute di atas.",yt:"romanian deadlift rdl form tutorial"},{name:"Glute Bridge",cat:"Isolation",sets:3,reps:"20",rest:"60s",tips:"Versi ringan hip thrust — bagus untuk warm-up.",yt:"glute bridge exercise tutorial"}]},
+  hamstrings:{name:"Hamstrings",nameID:"Otot Paha Belakang (Hamstrings)",priority:"medium",desc:"Hamstring sering lebih lemah dari quad. Penting untuk keseimbangan dan mencegah cedera lutut.",exercises:[{name:"Romanian Deadlift",cat:"Compound",sets:4,reps:"10–12",rest:"90s",tips:"Punggung lurus, turunkan bar dekat kaki, berhenti saat terasa stretch.",yt:"romanian deadlift hamstring form tutorial"},{name:"Lying Leg Curl (Machine)",cat:"Isolation",sets:3,reps:"12–15",rest:"60s",tips:"Curl ke arah bokong. Tahan 1 detik di puncak.",yt:"lying leg curl hamstring machine tutorial"},{name:"Nordic Hamstring Curl",cat:"Eccentric",sets:3,reps:"5–8",rest:"90s",tips:"Exercise hamstring tersulit dan paling efektif.",yt:"nordic hamstring curl tutorial"}]},
+  gastrocnemius:{name:"Gastrocnemius",nameID:"Otot Betis (Gastrocnemius)",priority:"low",desc:"Betis memerlukan volume tinggi dan konsistensi — secara genetik lambat tumbuh.",exercises:[{name:"Standing Calf Raise",cat:"Isolation",sets:4,reps:"15–20",rest:"45s",tips:"Full ROM — heel turun sejauh mungkin, jinjit setinggi mungkin.",yt:"standing calf raise form tutorial"},{name:"Seated Calf Raise",cat:"Isolation",sets:3,reps:"15–20",rest:"45s",tips:"Melatih soleus (betis bawah).",yt:"seated calf raise soleus tutorial"},{name:"Single-Leg Calf Raise",cat:"Unilateral",sets:3,reps:"15/leg",rest:"45s",tips:"Lebih berat dan efektif.",yt:"single leg calf raise bodyweight tutorial"}]},
+};
+
+const DOT_R=38,BUBBLE_R=78,FONT=115,LX=2108;
+const frontCallouts=[{num:1,key:"upper_trapezius",dx:1320,dy:1960,lx:LX,ly:1870},{num:2,key:"anterior_deltoid",dx:1470,dy:2010,lx:LX,ly:2036},{num:3,key:"medial_deltoid",dx:1580,dy:2008,lx:LX,ly:2202},{num:4,key:"pectoralis_major",dx:1230,dy:2090,lx:LX,ly:2368},{num:5,key:"biceps_brachii",dx:1700,dy:2060,lx:LX,ly:2534},{num:6,key:"brachioradialis",dx:1850,dy:2065,lx:LX,ly:2700},{num:7,key:"rectus_abdominis",dx:1110,dy:2290,lx:LX,ly:2866},{num:8,key:"external_oblique",dx:1320,dy:2310,lx:LX,ly:3032},{num:9,key:"quadriceps",dx:1240,dy:2960,lx:LX,ly:3198},{num:10,key:"tibialis_anterior",dx:1250,dy:3340,lx:LX,ly:3364}];
+const frontMirrorDots=[{key:"upper_trapezius",dx:900,dy:1960},{key:"anterior_deltoid",dx:800,dy:2010},{key:"medial_deltoid",dx:688,dy:2008},{key:"pectoralis_major",dx:1040,dy:2090},{key:"biceps_brachii",dx:568,dy:2060},{key:"brachioradialis",dx:418,dy:2065},{key:"external_oblique",dx:900,dy:2310},{key:"quadriceps",dx:980,dy:2960},{key:"tibialis_anterior",dx:990,dy:3340}];
+const backCallouts=[{num:1,key:"upper_trapezius",dx:1125,dy:1940,lx:LX,ly:1870},{num:2,key:"posterior_deltoid",dx:1550,dy:2020,lx:LX,ly:2028},{num:3,key:"rhomboids",dx:1130,dy:2110,lx:LX,ly:2186},{num:4,key:"lower_trapezius",dx:1130,dy:2200,lx:LX,ly:2344},{num:5,key:"latissimus_dorsi",dx:1450,dy:2320,lx:LX,ly:2502},{num:6,key:"triceps_brachii",dx:1720,dy:2060,lx:LX,ly:2660},{num:7,key:"brachioradialis",dx:1950,dy:2070,lx:LX,ly:2818},{num:8,key:"erector_spinae",dx:1200,dy:2440,lx:LX,ly:2976},{num:9,key:"gluteus_maximus",dx:1250,dy:2700,lx:LX,ly:3134},{num:10,key:"hamstrings",dx:1225,dy:3020,lx:LX,ly:3292},{num:11,key:"gastrocnemius",dx:1245,dy:3410,lx:LX,ly:3450}];
+const backMirrorDots=[{key:"posterior_deltoid",dx:680,dy:2020},{key:"latissimus_dorsi",dx:820,dy:2320},{key:"triceps_brachii",dx:548,dy:2060},{key:"brachioradialis",dx:318,dy:2070},{key:"erector_spinae",dx:1060,dy:2440},{key:"gluteus_maximus",dx:1010,dy:2700},{key:"hamstrings",dx:990,dy:3020},{key:"gastrocnemius",dx:1010,dy:3410}];
+
+function buildSVG(svgEl,callouts,mirrors){
+  svgEl.innerHTML='';
+  callouts.forEach(c=>{
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.classList.add('callout');g.dataset.key=c.key;g.setAttribute('tabindex','0');
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',c.dx);line.setAttribute('y1',c.dy);line.setAttribute('x2',c.lx);line.setAttribute('y2',c.ly);line.classList.add('c-line');g.appendChild(line);
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',c.dx);dot.setAttribute('cy',c.dy);dot.setAttribute('r',DOT_R);dot.classList.add('c-dot');g.appendChild(dot);
+    const bub=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    bub.setAttribute('cx',c.lx);bub.setAttribute('cy',c.ly);bub.setAttribute('r',BUBBLE_R);bub.classList.add('c-bubble');g.appendChild(bub);
+    const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+    txt.setAttribute('x',c.lx);txt.setAttribute('y',c.ly);txt.setAttribute('font-size',FONT);txt.classList.add('c-num');txt.textContent=c.num;g.appendChild(txt);
+    g.addEventListener('click',()=>selectMuscle(c.key,g,svgEl));svgEl.appendChild(g);
+  });
+  mirrors.forEach(m=>{
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.classList.add('callout-dot');g.dataset.key=m.key;
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',m.dx);dot.setAttribute('cy',m.dy);dot.setAttribute('r',DOT_R);dot.classList.add('c-dot');g.appendChild(dot);
+    g.addEventListener('click',()=>selectMuscle(m.key,g,svgEl));svgEl.appendChild(g);
+  });
+}
+buildSVG(document.getElementById('svg-front'),frontCallouts,frontMirrorDots);
+buildSVG(document.getElementById('svg-back'),backCallouts,backMirrorDots);
+
+function selectMuscle(key,clickedEl,svgEl){
+  document.querySelectorAll('.callout.active,.callout-dot.active').forEach(e=>e.classList.remove('active'));
+  svgEl.querySelectorAll(`[data-key="${key}"]`).forEach(e=>e.classList.add('active'));
+  const m=muscles[key];if(!m)return;
+  const bCls={high:'badge-high',medium:'badge-medium',low:'badge-low'}[m.priority];
+  const bLbl={high:'PRIORITAS TINGGI',medium:'PRIORITAS MENENGAH',low:'PRIORITAS RENDAH'}[m.priority];
+  const exHtml=m.exercises.map(ex=>`<div class="exercise-card"><div class="ex-top"><div class="ex-name">${ex.name}</div><div class="ex-cat">${ex.cat}</div></div><div class="ex-stats"><div class="stat"><span>Set </span><strong>${ex.sets}</strong></div><div class="stat"><span>Rep </span><strong>${ex.reps}</strong></div><div class="stat"><span>Rest </span><strong>${ex.rest}</strong></div></div><div class="ex-tips">💡 ${ex.tips}</div><a class="yt-btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.yt)}" target="_blank" rel="noopener">▶ Lihat Tutorial di YouTube</a></div>`).join('');
+  document.getElementById('panel-content').innerHTML=`<div class="muscle-header"><h2>${m.name}</h2><div class="sub">${m.nameID}</div><span class="badge ${bCls}">${bLbl}</span></div><div class="muscle-desc">${m.desc}</div><div class="section-title">Latihan yang Direkomendasikan</div>${exHtml}`;
+  document.querySelector('.panel-empty').style.display='none';
+  document.getElementById('panel-content').classList.add('show');
+  document.getElementById('exercise-panel').scrollTop=0;
+}
+function switchView(view,btn){
+  document.querySelectorAll('.view-toggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('view-front').style.display=view==='front'?'block':'none';
+  document.getElementById('view-back').style.display=view==='back'?'block':'none';
+  document.querySelectorAll('.callout.active,.callout-dot.active').forEach(e=>e.classList.remove('active'));
+  document.querySelector('.panel-empty').style.display='';
+  document.getElementById('panel-content').classList.remove('show');
+}
+</script>
+{% endblock %}
